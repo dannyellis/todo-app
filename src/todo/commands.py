@@ -38,3 +38,26 @@ def filter_todos(
     if priority is not None:
         result = [t for t in result if t["priority"] == priority]
     return result
+
+
+def _todos_by_id(state: dict) -> dict[int, dict]:
+    return {t["id"]: t for t in state["todos"]}
+
+
+def _require_ids_exist(state: dict, ids: list[int]) -> None:
+    existing = _todos_by_id(state)
+    for i in ids:
+        if i not in existing:
+            raise KeyError(f"no todo with id {i}")
+
+
+def mark_done(state: dict, *, ids: list[int]) -> tuple[dict, list[dict]]:
+    _require_ids_exist(state, ids)
+    new_state = deepcopy(state)
+    by_id = _todos_by_id(new_state)
+    touched = []
+    for i in ids:
+        todo = by_id[i]
+        todo["done"] = True
+        touched.append(todo)
+    return new_state, touched

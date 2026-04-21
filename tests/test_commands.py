@@ -84,3 +84,39 @@ def test_filter_done_and_priority_combined():
 def test_filter_empty_state():
     todos = commands.filter_todos({"next_id": 1, "todos": []})
     assert todos == []
+
+
+def test_mark_done_marks_todos_by_id():
+    state = sample_state()
+
+    new_state, marked = commands.mark_done(state, ids=[1, 3])
+
+    assert [t["id"] for t in marked] == [1, 3]
+    new_ids_done = {t["id"]: t["done"] for t in new_state["todos"]}
+    assert new_ids_done == {1: True, 2: True, 3: True, 4: True}
+
+
+def test_mark_done_already_done_is_silent_noop():
+    state = sample_state()
+
+    new_state, marked = commands.mark_done(state, ids=[2])
+
+    assert [t["id"] for t in marked] == [2]
+    assert [t for t in new_state["todos"] if t["id"] == 2][0]["done"] is True
+
+
+def test_mark_done_unknown_id_raises_and_does_not_mutate():
+    state = sample_state()
+    original = {t["id"]: t["done"] for t in state["todos"]}
+
+    with pytest.raises(KeyError, match="no todo with id 99"):
+        commands.mark_done(state, ids=[1, 99])
+
+    assert {t["id"]: t["done"] for t in state["todos"]} == original
+
+
+def test_mark_done_validates_all_ids_before_mutating():
+    state = sample_state()
+
+    with pytest.raises(KeyError, match="no todo with id 99"):
+        commands.mark_done(state, ids=[99, 1])
