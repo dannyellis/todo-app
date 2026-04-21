@@ -165,3 +165,51 @@ def test_cli_rm_unknown_id_exits_1_and_does_not_mutate(isolated_todo_file, capsy
     assert "no todo with id 99" in err
     data = json.loads(isolated_todo_file.read_text())
     assert len(data["todos"]) == 1
+
+
+def test_cli_edit_updates_text(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "original", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["edit", "1", "--text", "updated"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "updated" in out
+    data = json.loads(isolated_todo_file.read_text())
+    assert data["todos"][0]["text"] == "updated"
+
+
+def test_cli_edit_updates_priority(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "x", "done": False, "priority": "med"},
+    ])
+
+    cli.main(["edit", "1", "--priority", "high"])
+    data = json.loads(isolated_todo_file.read_text())
+    assert data["todos"][0]["priority"] == "high"
+
+
+def test_cli_edit_requires_text_or_priority(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "x", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["edit", "1"])
+    err = capsys.readouterr().err
+
+    assert exit_code == 2
+    assert "edit requires --text or --priority" in err
+
+
+def test_cli_edit_unknown_id_exits_1(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "x", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["edit", "99", "--text", "y"])
+    err = capsys.readouterr().err
+
+    assert exit_code == 1
+    assert "no todo with id 99" in err

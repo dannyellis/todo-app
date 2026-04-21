@@ -43,6 +43,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rm = sub.add_parser("rm", help="remove todos")
     p_rm.add_argument("ids", nargs="+", type=int)
 
+    p_edit = sub.add_parser("edit", help="edit a todo")
+    p_edit.add_argument("id", type=int)
+    p_edit.add_argument("--text")
+    p_edit.add_argument("--priority", choices=PRIORITIES)
+
     return parser
 
 
@@ -95,6 +100,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         storage.save(state)
         for t in removed:
             print(f"removed: {t['id']} {t['text']}")
+        return 0
+
+    if args.cmd == "edit":
+        try:
+            state, todo = commands.edit(
+                state, id=args.id, text=args.text, priority=args.priority
+            )
+        except ValueError as e:
+            print(f"todo: {e}", file=sys.stderr)
+            return 2
+        except KeyError as e:
+            print(f"todo: {e.args[0]}", file=sys.stderr)
+            return 1
+        storage.save(state)
+        print(_format_table([todo]))
         return 0
 
     parser.print_help()
