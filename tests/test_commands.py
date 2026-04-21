@@ -42,3 +42,45 @@ def test_add_rejects_empty_text():
 def test_add_rejects_whitespace_only_text():
     with pytest.raises(ValueError, match="text cannot be empty"):
         commands.add_todo(empty_state(), text="   ", priority="med")
+
+
+def sample_state():
+    return {
+        "next_id": 5,
+        "todos": [
+            {"id": 1, "text": "a", "done": False, "priority": "high"},
+            {"id": 2, "text": "b", "done": True,  "priority": "med"},
+            {"id": 3, "text": "c", "done": False, "priority": "low"},
+            {"id": 4, "text": "d", "done": True,  "priority": "high"},
+        ],
+    }
+
+
+def test_filter_default_is_open_only():
+    todos = commands.filter_todos(sample_state())
+    assert [t["id"] for t in todos] == [1, 3]
+
+
+def test_filter_open_explicit():
+    todos = commands.filter_todos(sample_state(), status="open")
+    assert [t["id"] for t in todos] == [1, 3]
+
+
+def test_filter_done_only():
+    todos = commands.filter_todos(sample_state(), status="done")
+    assert [t["id"] for t in todos] == [2, 4]
+
+
+def test_filter_by_priority_defaults_to_open():
+    todos = commands.filter_todos(sample_state(), priority="high")
+    assert [t["id"] for t in todos] == [1]
+
+
+def test_filter_done_and_priority_combined():
+    todos = commands.filter_todos(sample_state(), status="done", priority="high")
+    assert [t["id"] for t in todos] == [4]
+
+
+def test_filter_empty_state():
+    todos = commands.filter_todos({"next_id": 1, "todos": []})
+    assert todos == []
