@@ -136,3 +136,32 @@ def test_cli_done_unknown_id_exits_1_and_does_not_mutate(isolated_todo_file, cap
     assert "no todo with id 99" in err
     data = json.loads(isolated_todo_file.read_text())
     assert data["todos"][0]["done"] is False
+
+
+def test_cli_rm_removes_and_prints(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "a", "done": False, "priority": "med"},
+        {"id": 2, "text": "b", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["rm", "1"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert out == "removed: 1 a\n"
+    data = json.loads(isolated_todo_file.read_text())
+    assert [t["id"] for t in data["todos"]] == [2]
+
+
+def test_cli_rm_unknown_id_exits_1_and_does_not_mutate(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "a", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["rm", "99"])
+    err = capsys.readouterr().err
+
+    assert exit_code == 1
+    assert "no todo with id 99" in err
+    data = json.loads(isolated_todo_file.read_text())
+    assert len(data["todos"]) == 1

@@ -40,6 +40,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_done = sub.add_parser("done", help="mark todos as done")
     p_done.add_argument("ids", nargs="+", type=int)
 
+    p_rm = sub.add_parser("rm", help="remove todos")
+    p_rm.add_argument("ids", nargs="+", type=int)
+
     return parser
 
 
@@ -81,6 +84,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         storage.save(state)
         for t in touched:
             print(f"done: {t['id']} {t['text']}")
+        return 0
+
+    if args.cmd == "rm":
+        try:
+            state, removed = commands.remove(state, ids=args.ids)
+        except KeyError as e:
+            print(f"todo: {e.args[0]}", file=sys.stderr)
+            return 1
+        storage.save(state)
+        for t in removed:
+            print(f"removed: {t['id']} {t['text']}")
         return 0
 
     parser.print_help()
