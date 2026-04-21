@@ -144,7 +144,8 @@ Edits text and/or priority of a single todo. Requires at least one of
 | Invalid priority value | argparse usage error | 2 |
 | `edit` with no `--text` or `--priority` | `edit requires --text or --priority` | 2 |
 | `add` with empty text | `text cannot be empty` | 2 |
-| `done`/`rm` on already-done / already-removed | Idempotent (removed case doesn't arise since removed IDs are gone — i.e., unknown ID → exit 1) | — |
+| `done` on already-done todo | Silent no-op (idempotent) | 0 |
+| `rm` on already-removed todo | Falls through to "unknown ID" — see row above | 1 |
 | `todo` with no args | Print help | 0 |
 
 Exit codes:
