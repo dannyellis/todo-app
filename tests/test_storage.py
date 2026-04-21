@@ -42,3 +42,14 @@ def test_save_is_atomic_and_leaves_no_tmp_file(tmp_path, monkeypatch):
     # After a successful save, only the target file should remain.
     leftovers = [p.name for p in tmp_path.iterdir()]
     assert leftovers == ["todos.json"]
+
+
+def test_load_raises_on_corrupt_json(tmp_path, monkeypatch):
+    target = tmp_path / "todos.json"
+    target.write_text("{ not json")
+    monkeypatch.setattr(storage, "DEFAULT_PATH", target)
+
+    with pytest.raises(storage.CorruptTodoFile) as excinfo:
+        storage.load()
+
+    assert str(target) in str(excinfo.value)
