@@ -1,0 +1,53 @@
+"""Argparse wiring + command dispatch for the `todo` CLI."""
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import Sequence
+
+from todo import commands, storage
+
+PRIORITIES = ("low", "med", "high")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="todo", description="Simple CLI todo app.")
+    sub = parser.add_subparsers(dest="cmd")
+
+    p_add = sub.add_parser("add", help="add a new todo")
+    p_add.add_argument("text")
+    p_add.add_argument("--priority", choices=PRIORITIES, default="med")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.cmd is None:
+        parser.print_help()
+        return 0
+
+    try:
+        state = storage.load()
+    except storage.CorruptTodoFile as e:
+        print(f"todo: corrupt file: {e}", file=sys.stderr)
+        return 2
+
+    if args.cmd == "add":
+        try:
+            state, todo = commands.add_todo(state, text=args.text, priority=args.priority)
+        except ValueError as e:
+            print(f"todo: {e}", file=sys.stderr)
+            return 2
+        storage.save(state)
+        print(f"added: {todo['id']} {todo['text']}")
+        return 0
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
