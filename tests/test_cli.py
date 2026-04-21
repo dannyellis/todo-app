@@ -40,3 +40,69 @@ def test_cli_add_empty_text_exits_2(isolated_todo_file, capsys):
     assert exit_code == 2
     err = capsys.readouterr().err
     assert "text cannot be empty" in err
+
+
+def _seed(isolated_todo_file, todos, next_id=None):
+    state = {
+        "next_id": next_id if next_id is not None else max((t["id"] for t in todos), default=0) + 1,
+        "todos": todos,
+    }
+    storage.save(state)
+
+
+def test_cli_list_shows_open_by_default(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "open item",  "done": False, "priority": "high"},
+        {"id": 2, "text": "done item",  "done": True,  "priority": "med"},
+        {"id": 3, "text": "another",    "done": False, "priority": "low"},
+    ])
+
+    exit_code = cli.main(["list"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "ID" in out and "P" in out and "STATUS" in out and "TEXT" in out
+    assert "open item" in out
+    assert "another" in out
+    assert "done item" not in out
+
+
+def test_cli_list_done_flag_shows_only_done(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "open item", "done": False, "priority": "med"},
+        {"id": 2, "text": "done item", "done": True,  "priority": "med"},
+    ])
+
+    cli.main(["list", "--done"])
+    out = capsys.readouterr().out
+
+    assert "done item" in out
+    assert "open item" not in out
+
+
+def test_cli_list_priority_filter(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "high item", "done": False, "priority": "high"},
+        {"id": 2, "text": "low item",  "done": False, "priority": "low"},
+    ])
+
+    cli.main(["list", "--priority", "high"])
+    out = capsys.readouterr().out
+
+    assert "high item" in out
+    assert "low item" not in out
+
+
+def test_cli_list_empty_prints_no_todos(isolated_todo_file, capsys):
+    exit_code = cli.main(["list"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert out.strip() == "no todos"
+
+
+def test_cli_list_open_and_done_are_mutually_exclusive(isolated_todo_file, capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main(["list", "--open", "--done"])
+
+    assert excinfo.value.code == 2

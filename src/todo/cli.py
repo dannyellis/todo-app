@@ -10,6 +10,18 @@ from todo import commands, storage
 PRIORITIES = ("low", "med", "high")
 
 
+def _format_table(todos: list[dict]) -> str:
+    if not todos:
+        return "no todos"
+    rows = [(str(t["id"]), t["priority"], "[x]" if t["done"] else "[ ]", t["text"]) for t in todos]
+    headers = ("ID", "P", "STATUS", "TEXT")
+    widths = [max(len(h), max(len(r[i]) for r in rows)) for i, h in enumerate(headers)]
+    fmt = "  ".join(f"{{:<{w}}}" for w in widths)
+    lines = [fmt.format(*headers)]
+    lines.extend(fmt.format(*r) for r in rows)
+    return "\n".join(lines)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="todo", description="Simple CLI todo app.")
     sub = parser.add_subparsers(dest="cmd")
@@ -17,6 +29,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_add = sub.add_parser("add", help="add a new todo")
     p_add.add_argument("text")
     p_add.add_argument("--priority", choices=PRIORITIES, default="med")
+
+    p_list = sub.add_parser("list", help="list todos")
+    status = p_list.add_mutually_exclusive_group()
+    status.add_argument("--open", dest="status", action="store_const", const="open")
+    status.add_argument("--done", dest="status", action="store_const", const="done")
+    p_list.set_defaults(status="open")
+    p_list.add_argument("--priority", choices=PRIORITIES, default=None)
 
     return parser
 
@@ -43,6 +62,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         storage.save(state)
         print(f"added: {todo['id']} {todo['text']}")
+        return 0
+
+    if args.cmd == "list":
+        todos = commands.filter_todos(state, status=args.status, priority=args.priority)
+        print(_format_table(todos))
         return 0
 
     parser.print_help()
