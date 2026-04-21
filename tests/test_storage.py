@@ -31,3 +31,14 @@ def test_save_then_load_round_trips(tmp_path, monkeypatch):
 
     assert target.exists()
     assert storage.load() == state
+
+
+def test_save_is_atomic_and_leaves_no_tmp_file(tmp_path, monkeypatch):
+    target = tmp_path / "todos.json"
+    monkeypatch.setattr(storage, "DEFAULT_PATH", target)
+
+    storage.save({"next_id": 1, "todos": []})
+
+    # After a successful save, only the target file should remain.
+    leftovers = [p.name for p in tmp_path.iterdir()]
+    assert leftovers == ["todos.json"]
