@@ -71,3 +71,24 @@ def remove(state: dict, *, ids: list[int]) -> tuple[dict, list[dict]]:
     ids_set = set(ids)
     new_state["todos"] = [t for t in new_state["todos"] if t["id"] not in ids_set]
     return new_state, removed
+
+
+def edit(
+    state: dict,
+    *,
+    id: int,
+    text: str | None = None,
+    priority: Priority | None = None,
+) -> tuple[dict, dict]:
+    if text is None and priority is None:
+        raise ValueError("edit requires --text or --priority")
+    if text is not None and (not text or not text.strip()):
+        raise ValueError("text cannot be empty")
+    _require_ids_exist(state, [id])
+    new_state = deepcopy(state)
+    todo = _todos_by_id(new_state)[id]
+    if text is not None:
+        todo["text"] = text
+    if priority is not None:
+        todo["priority"] = priority
+    return new_state, todo

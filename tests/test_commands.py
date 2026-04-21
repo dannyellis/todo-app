@@ -148,3 +148,54 @@ def test_remove_preserves_next_id():
 
     assert new_state["next_id"] == 5
     assert new_state["todos"] == []
+
+
+def test_edit_updates_text_only():
+    state = sample_state()
+
+    new_state, updated = commands.edit(state, id=1, text="new text")
+
+    assert updated["text"] == "new text"
+    assert updated["priority"] == "high"  # unchanged
+
+
+def test_edit_updates_priority_only():
+    state = sample_state()
+
+    new_state, updated = commands.edit(state, id=1, priority="low")
+
+    assert updated["priority"] == "low"
+    assert updated["text"] == "a"  # unchanged
+
+
+def test_edit_updates_both():
+    state = sample_state()
+
+    _, updated = commands.edit(state, id=3, text="x", priority="high")
+
+    assert updated["text"] == "x"
+    assert updated["priority"] == "high"
+
+
+def test_edit_requires_at_least_one_change():
+    with pytest.raises(ValueError, match="edit requires --text or --priority"):
+        commands.edit(sample_state(), id=1)
+
+
+def test_edit_rejects_empty_text():
+    with pytest.raises(ValueError, match="text cannot be empty"):
+        commands.edit(sample_state(), id=1, text="")
+
+
+def test_edit_unknown_id_raises():
+    with pytest.raises(KeyError, match="no todo with id 99"):
+        commands.edit(sample_state(), id=99, text="x")
+
+
+def test_edit_does_not_mutate_original_state():
+    state = sample_state()
+    original_text = state["todos"][0]["text"]
+
+    commands.edit(state, id=1, text="changed")
+
+    assert state["todos"][0]["text"] == original_text
