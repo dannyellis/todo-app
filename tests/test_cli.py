@@ -106,3 +106,33 @@ def test_cli_list_open_and_done_are_mutually_exclusive(isolated_todo_file, capsy
         cli.main(["list", "--open", "--done"])
 
     assert excinfo.value.code == 2
+
+
+def test_cli_done_marks_and_prints(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "a", "done": False, "priority": "med"},
+        {"id": 2, "text": "b", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["done", "1", "2"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert out == "done: 1 a\ndone: 2 b\n"
+
+    data = json.loads(isolated_todo_file.read_text())
+    assert all(t["done"] for t in data["todos"])
+
+
+def test_cli_done_unknown_id_exits_1_and_does_not_mutate(isolated_todo_file, capsys):
+    _seed(isolated_todo_file, [
+        {"id": 1, "text": "a", "done": False, "priority": "med"},
+    ])
+
+    exit_code = cli.main(["done", "99"])
+    err = capsys.readouterr().err
+
+    assert exit_code == 1
+    assert "no todo with id 99" in err
+    data = json.loads(isolated_todo_file.read_text())
+    assert data["todos"][0]["done"] is False

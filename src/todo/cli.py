@@ -37,6 +37,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_list.set_defaults(status="open")
     p_list.add_argument("--priority", choices=PRIORITIES, default=None)
 
+    p_done = sub.add_parser("done", help="mark todos as done")
+    p_done.add_argument("ids", nargs="+", type=int)
+
     return parser
 
 
@@ -67,6 +70,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.cmd == "list":
         todos = commands.filter_todos(state, status=args.status, priority=args.priority)
         print(_format_table(todos))
+        return 0
+
+    if args.cmd == "done":
+        try:
+            state, touched = commands.mark_done(state, ids=args.ids)
+        except KeyError as e:
+            print(f"todo: {e.args[0]}", file=sys.stderr)
+            return 1
+        storage.save(state)
+        for t in touched:
+            print(f"done: {t['id']} {t['text']}")
         return 0
 
     parser.print_help()
