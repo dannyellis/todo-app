@@ -213,3 +213,22 @@ def test_cli_edit_unknown_id_exits_1(isolated_todo_file, capsys):
 
     assert exit_code == 1
     assert "no todo with id 99" in err
+
+
+def test_cli_no_args_prints_help_and_exits_0(isolated_todo_file, capsys):
+    exit_code = cli.main([])
+    out = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "usage" in out.lower()
+
+
+def test_cli_corrupt_file_exits_2_and_shows_path(isolated_todo_file, capsys):
+    isolated_todo_file.parent.mkdir(parents=True, exist_ok=True)
+    isolated_todo_file.write_text("{ not json")
+
+    exit_code = cli.main(["list"])
+    err = capsys.readouterr().err
+
+    assert exit_code == 2
+    assert str(isolated_todo_file) in err
