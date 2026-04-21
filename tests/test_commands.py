@@ -120,3 +120,31 @@ def test_mark_done_validates_all_ids_before_mutating():
 
     with pytest.raises(KeyError, match="no todo with id 99"):
         commands.mark_done(state, ids=[99, 1])
+
+
+def test_remove_deletes_todos_by_id():
+    state = sample_state()
+
+    new_state, removed = commands.remove(state, ids=[2, 4])
+
+    assert [t["id"] for t in removed] == [2, 4]
+    assert [t["id"] for t in new_state["todos"]] == [1, 3]
+
+
+def test_remove_unknown_id_raises_and_does_not_mutate():
+    state = sample_state()
+    original_ids = [t["id"] for t in state["todos"]]
+
+    with pytest.raises(KeyError, match="no todo with id 99"):
+        commands.remove(state, ids=[1, 99])
+
+    assert [t["id"] for t in state["todos"]] == original_ids
+
+
+def test_remove_preserves_next_id():
+    state = sample_state()
+
+    new_state, _ = commands.remove(state, ids=[1, 2, 3, 4])
+
+    assert new_state["next_id"] == 5
+    assert new_state["todos"] == []

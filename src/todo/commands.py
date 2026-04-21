@@ -61,3 +61,13 @@ def mark_done(state: dict, *, ids: list[int]) -> tuple[dict, list[dict]]:
         todo["done"] = True
         touched.append(todo)
     return new_state, touched
+
+
+def remove(state: dict, *, ids: list[int]) -> tuple[dict, list[dict]]:
+    _require_ids_exist(state, ids)
+    new_state = deepcopy(state)
+    by_id = _todos_by_id(new_state)
+    removed = [by_id[i] for i in ids]
+    ids_set = set(ids)
+    new_state["todos"] = [t for t in new_state["todos"] if t["id"] not in ids_set]
+    return new_state, removed
