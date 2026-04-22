@@ -53,3 +53,12 @@ def test_load_raises_on_corrupt_json(tmp_path, monkeypatch):
         storage.load()
 
     assert str(target) in str(excinfo.value)
+
+
+def test_load_raises_on_wrong_shape_json(tmp_path, monkeypatch):
+    target = tmp_path / "todos.json"
+    target.write_text('{"foo": 1}')
+    monkeypatch.setattr(storage, "DEFAULT_PATH", target)
+
+    with pytest.raises(storage.CorruptTodoFile, match="unexpected structure"):
+        storage.load()

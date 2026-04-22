@@ -25,9 +25,16 @@ def load(path: Path | None = None) -> dict:
         return _empty_state()
     try:
         with path.open("r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
     except json.JSONDecodeError as e:
         raise CorruptTodoFile(f"{path}: {e}") from e
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("next_id"), int)
+        or not isinstance(data.get("todos"), list)
+    ):
+        raise CorruptTodoFile(f"{path}: unexpected structure")
+    return data
 
 
 def save(state: dict, path: Path | None = None) -> None:
