@@ -35,5 +35,5 @@ need to — but the CLI will overwrite it atomically on the next write.
 | Code | Meaning |
 |---|---|
 | 0 | Success (including empty `list`) |
-| 1 | Runtime failure (unknown id, corrupt file, etc.) |
-| 2 | Usage error (invalid flags, empty text, etc.) |
+| 1 | Runtime failure (unknown id, etc.) |
+| 2 | Usage error (invalid flags, empty text, corrupt file) |
