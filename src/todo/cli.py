@@ -16,7 +16,7 @@ def _format_table(todos: list[dict]) -> str:
     rows = [(str(t["id"]), t["priority"], "[x]" if t["done"] else "[ ]", t["text"]) for t in todos]
     headers = ("ID", "P", "STATUS", "TEXT")
     widths = [max(len(h), max(len(r[i]) for r in rows)) for i, h in enumerate(headers)]
-    fmt = "  ".join(f"{{:<{w}}}" for w in widths)
+    fmt = "  ".join(f"{{:<{w}}}" for w in widths[:-1]) + "  {}"
     lines = [fmt.format(*headers)]
     lines.extend(fmt.format(*r) for r in rows)
     return "\n".join(lines)
